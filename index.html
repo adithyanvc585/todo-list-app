@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Advanced To-Do List</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f4f6;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding-top: 40px;
+        }
+
+        .container {
+            background: #ffffff;
+            width: 100%;
+            max-width: 450px;
+            padding: 20px 24px 24px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            margin-top: 0;
+            margin-bottom: 16px;
+            font-size: 24px;
+            color: #111827;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        #taskInput {
+            flex: 1;
+            padding: 8px 10px;
+            font-size: 14px;
+            border-radius: 6px;
+            border: 1px solid #d1d5db;
+        }
+
+        #addBtn {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 6px;
+            background: #2563eb;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        #addBtn:hover {
+            background: #1d4ed8;
+        }
+
+        .filters {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .filter-btn {
+            padding: 4px 10px;
+            font-size: 12px;
+            border-radius: 999px;
+            border: 1px solid #d1d5db;
+            background: #f9fafb;
+            cursor: pointer;
+        }
+
+        .filter-btn.active {
+            background: #2563eb;
+            color: white;
+            border-color: #2563eb;
+        }
+
+        #taskList {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 10px;
+            max-height: 320px;
+            overflow-y: auto;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 10px;
+            margin-bottom: 6px;
+            border-radius: 6px;
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+        }
+
+        .left-part {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .task-text {
+            font-size: 14px;
+            color: #111827;
+            word-break: break-word;
+        }
+
+        .task-text.completed {
+            text-decoration: line-through;
+            color: #9ca3af;
+        }
+
+        .actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .btn-sm {
+            padding: 3px 8px;
+            font-size: 11px;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .edit-btn {
+            background: #fbbf24;
+            color: #111827;
+        }
+
+        .edit-btn:hover {
+            background: #f59e0b;
+        }
+
+        .delete-btn {
+            background: #ef4444;
+            color: white;
+        }
+
+        .delete-btn:hover {
+            background: #dc2626;
+        }
+
+        .meta {
+            font-size: 12px;
+            color: #6b7280;
+            text-align: right;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>To-Do List</h1>
+
+    <div class="input-row">
+        <input type="text" id="taskInput" placeholder="What do you need to do?" />
+        <button id="addBtn" onclick="addTask()">Add</button>
+    </div>
+
+    <div class="filters">
+        <button class="filter-btn active" data-filter="all" onclick="changeFilter('all')">All</button>
+        <button class="filter-btn" data-filter="active" onclick="changeFilter('active')">Active</button>
+        <button class="filter-btn" data-filter="completed" onclick="changeFilter('completed')">Completed</button>
+    </div>
+
+    <ul id="taskList"></ul>
+
+    <div class="meta">
+        <span id="taskCount">0</span> task(s) total
+    </div>
+</div>
+
+<script>
+    let todos = [];
+    let currentFilter = "all";
+
+    // Load from localStorage when page opens
+    window.onload = function () {
+        const saved = localStorage.getItem("todos-advanced");
+        if (saved) {
+            todos = JSON.parse(saved);
+        }
+        renderTodos();
+    };
+
+    function saveTodos() {
+        localStorage.setItem("todos-advanced", JSON.stringify(todos));
+    }
+
+    function addTask() {
+        const input = document.getElementById("taskInput");
+        const text = input.value.trim();
+
+        if (text === "") {
+            alert("Please enter a task");
+            return;
+        }
+
+        const newTodo = {
+            id: Date.now(),
+            text: text,
+            completed: false,
+            createdAt: new Date().toLocaleString()
+        };
+
+        todos.push(newTodo);
+        input.value = "";
+        saveTodos();
+        renderTodos();
+    }
+
+    function toggleCompleted(id) {
+        const todo = todos.find(t => t.id === id);
+        if (todo) {
+            todo.completed = !todo.completed;
+            saveTodos();
+            renderTodos();
+        }
+    }
+
+    function deleteTask(id) {
+        if (!confirm("Delete this task?")) return;
+        todos = todos.filter(t => t.id !== id);
+        saveTodos();
+        renderTodos();
+    }
+
+    function editTask(id) {
+        const todo = todos.find(t => t.id === id);
+        if (!todo) return;
+
+        const updatedText = prompt("Edit task:", todo.text);
+        if (updatedText !== null) {
+            const trimmed = updatedText.trim();
+            if (trimmed !== "") {
+                todo.text = trimmed;
+                saveTodos();
+                renderTodos();
+            }
+        }
+    }
+
+    function changeFilter(filterName) {
+        currentFilter = filterName;
+
+        // Update active button UI
+        const filterButtons = document.querySelectorAll(".filter-btn");
+        filterButtons.forEach(btn => {
+            const btnFilter = btn.getAttribute("data-filter");
+            btn.classList.toggle("active", btnFilter === filterName);
+        });
+
+        renderTodos();
+    }
+
+    function getFilteredTodos() {
+        if (currentFilter === "active") {
+            return todos.filter(t => !t.completed);
+        } else if (currentFilter === "completed") {
+            return todos.filter(t => t.completed);
+        }
+        return todos;
+    }
+
+    function renderTodos() {
+        const list = document.getElementById("taskList");
+        list.innerHTML = "";
+
+        const filtered = getFilteredTodos();
+
+        filtered.forEach(todo => {
+            const li = document.createElement("li");
+            li.className = "task-item";
+
+            const left = document.createElement("div");
+            left.className = "left-part";
+
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.checked = todo.completed;
+            checkbox.onchange = function () {
+                toggleCompleted(todo.id);
+            };
+
+            const textSpan = document.createElement("span");
+            textSpan.className = "task-text";
+            if (todo.completed) {
+                textSpan.classList.add("completed");
+            }
+            textSpan.textContent = todo.text;
+
+            left.appendChild(checkbox);
+            left.appendChild(textSpan);
+
+            const actions = document.createElement("div");
+            actions.className = "actions";
+
+            const editBtn = document.createElement("button");
+            editBtn.className = "btn-sm edit-btn";
+            editBtn.textContent = "Edit";
+            editBtn.onclick = function () {
+                editTask(todo.id);
+            };
+
+            const deleteBtn = document.createElement("button");
+            deleteBtn.className = "btn-sm delete-btn";
+            deleteBtn.textContent = "Delete";
+            deleteBtn.onclick = function () {
+                deleteTask(todo.id);
+            };
+
+            actions.appendChild(editBtn);
+            actions.appendChild(deleteBtn);
+
+            li.appendChild(left);
+            li.appendChild(actions);
+
+            list.appendChild(li);
+        });
+
+        // Update task count
+        document.getElementById("taskCount").textContent = todos.length;
+    }
+
+    // Add task with Enter key
+    document.getElementById("taskInput").addEventListener("keyup", function (event) {
+        if (event.key === "Enter") {
+            addTask();
+        }
+    });
+</script>
+</body>
+</html>
